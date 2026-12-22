@@ -1,0 +1,34 @@
+# Server deployment: the bot + Caddy (automatic HTTPS). See deploy/README.md.
+services:
+  daytrader:
+    build:
+      context: .
+      args:
+        FEATURES: ${FEATURES:-}        # FEATURES=push in .env builds in phone notifications
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DAYTRADER_BIND: 0.0.0.0          # reachable by Caddy on the internal network only
+      DAYTRADER_PUBLIC_URL: https://${DOMAIN}
+    volumes:
+      - ./data:/app/data               # database: alert history, tax lots, schedule state
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+      - ./config:/app/config:ro        # edit settings.toml on the server, then restart
+    expose: ["8642"]                   # not published on the host: only Caddy reaches it
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [daytrader]
+
+volumes:
+  caddy_data:
+  caddy_config:

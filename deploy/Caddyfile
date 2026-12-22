@@ -1,0 +1,6 @@
+# Caddy gets and renews a TLS certificate for $DOMAIN automatically.
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy daytrader:8642
+}

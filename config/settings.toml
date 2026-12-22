@@ -1,0 +1,211 @@
+# daytrader settings. Secrets (API keys) and TRADING_MODE live in .env, not here.
+
+# The original 6 plus the 25 highest dollar-volume stocks of Dec 2024 (see README).
+symbols = ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "AMD",
+           "AVGO", "MSFT", "META", "MSTR", "AMZN", "PLTR", "GOOGL", "MU", "UNH", "LLY", "TSM", "NFLX", "RGTI",
+           "JPM", "V", "ADBE", "COIN", "COST", "CRM", "BA", "SOUN", "XOM", "UBER", "MRVL", "WMT"]
+data_feed = "iex"            # iex (free, real-time) | sip (paid)
+flatten_at = "15:55"         # US/Eastern; also 5 min before early closes
+database = "data/daytrader.db"
+starting_cash = 10000.0      # backtests only
+slippage_bps = 2.0           # backtests only, per side
+slippage_cents = 0.005       # backtests only: + half a cent per share per side (spread)
+exec_sip = true              # backtests: fills and stops on consolidated SIP bars (backfill --only sip)
+default_strategy = "orb_sip"   # traded on every symbol when [selector] enabled = false
+
+[risk]
+risk_per_trade = 0.005       # lose 0.5% of equity if a trade hits its stop
+max_position_pct = 0.25      # no single position above 25% of equity
+max_daily_loss_pct = 0.02    # flatten and stop for the day after -2%
+max_trades_per_day = 10
+max_leverage = 1.0           # total positions / equity; Alpaca allows up to 4x intraday at $2k+
+
+[sentiment]
+half_life_minutes = 60       # "recent" sentiment fades by half every hour
+day_half_life_minutes = 390  # "day" sentiment fades by half every session
+strong_threshold = 0.5
+
+[sentiment.source_weight]
+alpaca_news = 1.0
+truth_social = 1.5
+bluesky = 0.75
+
+[sentiment.lag_minutes]      # how late we realistically see each source
+alpaca_news = 0
+truth_social = 3             # the free archive refreshes every few minutes
+bluesky = 1
+
+[sources]
+alpaca_news = true
+truth_social = true
+bluesky = true
+congress = true
+# Verified accounts. Add any handle; the Fed's account feeds market-wide sentiment.
+bluesky_handles = [
+    "federalreserve.gov",
+    "warren.senate.gov",
+    "sanders.senate.gov",
+    "schumer.senate.gov",
+    "wyden.senate.gov",
+    "aoc.bsky.social",
+]
+
+[selector]
+enabled = false              # false: trade default_strategy everywhere (orb_sip long-only, the only candidate with an edge)
+lookback_days = 20           # judge candidates on the last 20 sessions
+min_trades = 5               # ignore candidates with fewer trades than this
+shrink_k = 10.0              # distrust small samples: score = avgR * n/(n+k)
+
+[filter]
+enabled = false
+min_expected_r = 0.0         # take a trade only if its predicted expected profit (in R) is >= this
+min_kind_trades = 20         # strategies with fewer past trades than this are not filtered
+lookback_days = 60
+retrain_every_days = 5
+min_samples = 60
+l2 = 1.0
+
+[server]                    # `daytrader serve`: the always-on service (see deploy/)
+bind = "127.0.0.1"          # 0.0.0.0 inside Docker (needs DASHBOARD_PASSWORD in .env)
+port = 8642
+public_url = ""             # e.g. "https://trader.example.com": Host check, Secure cookie, push link
+manage_at = "16:25"         # daily manager run, US/Eastern, every day (crypto trades weekends)
+fill_poll_secs = 120        # check for new fills this often (for fill alerts)
+day_trader = false          # also run the paper day trader inside the service
+# The scrolling ticker on the dashboard (holdings are added automatically).
+ticker = ["SPY", "QQQ", "DIA", "IWM", "UPRO", "SPXL", "TLT", "GLD", "NVDA", "AAPL", "MSFT", "BTC/USD", "ETH/USD"]
+
+[projection]                # simulated futures: `daytrader project` and the Projections page
+paths = 2000                # futures per run
+block = 20                  # trading days per sampled stretch of real history
+history_start = "2016-01-01" # stocks sample from here; crypto from its own (shorter) history
+leverage = 3.0              # UPRO's daily leverage
+fund_fee = 0.0091           # UPRO's expense ratio
+cash_rate = 0.035           # interest on cash, and the fund's borrowing rate
+switch_cost = 0.0005        # spread + slippage per switch in or out
+rebalance_days = 21         # bring crypto back to its share this often
+runs = 5                    # independent batches for the variant comparison
+risk_limit = 0.30           # risk check: a 1-in-10 bad year may lose at most 30%
+auto_leverage = true        # switch between 3x / 2x / 1x on the risk check, never above `leverage`
+confirm_days = 5            # step down at once; step back up only after 5 daily checks in a row
+
+[notify]                    # push to your phone via ntfy (NTFY_TOPIC in .env); all are logged on the dashboard
+orders = true
+fills = true
+trend_changes = true        # SPY / BTC / ETH crossing their 200-day averages
+drawdown = true
+failures = true
+daily_summary = true
+day_trades = false
+service = true              # started, halted, resumed
+
+[manager]                   # the high-risk sleeve: `daytrader manage`, once a day after 4:20pm ET
+signal = "SPY"              # hold the fund while SPY closes above its
+sma = 200                   # 200-day average, otherwise cash (Alpaca's high-yield cash program)
+funds = ["UPRO", "SPXL"]    # 3x S&P 500 fund and its tax-loss-harvesting twin
+funds_2x = ["SSO", "SPUU"]  # 2x pair and 1x pair: the risk check steps down to these
+funds_1x = ["SPY", "IVV"]   # (see [projection] auto_leverage)
+allocation = 0.98           # fraction of the non-crypto equity invested while the trend is up
+min_trade = 100.0           # don't bother with top-ups under $100...
+top_up = 0.05               # ...or under 5% of the target
+harvest = true              # swap to the twin to realize losses of at least...
+harvest_min_loss = 500.0    # ...$500 and...
+harvest_min_pct = 0.05      # ...5% of cost (never rebuying within 30 days)
+short_term_rate = 0.24      # for the tax estimate in reports (federal; add your state)
+long_term_rate = 0.15
+drawdown_alert = 0.25       # alert when the account is 25% below its peak
+
+[manager.crypto]            # Bitcoin/Ether 200-day trend, decided on complete UTC days
+enabled = true
+symbols = ["BTC/USD", "ETH/USD"]
+sma = 200
+allocation = 0.15           # of account equity, split evenly; out of the trend = cash
+
+# "Stocks in play" screener: each morning at 9:35, rank all liquid US stocks by how
+# unusual their first 5 minutes of volume are, and trade the top ones with `strategy`.
+[screen]
+enabled = false              # off: lost money in the 2026-07..12 walk-forward (see README). true to trade it / include it in backtests
+top_n = 20                   # consider the 20 most unusual; the long side trades those that opened up
+min_price = 5.0
+min_avg_volume = 1000000     # average daily shares over `lookback` days
+min_rvol = 1.0               # opening volume at least 1x its 14-day average
+lookback = 14
+daily_feed = "sip"           # all exchanges; free on Alpaca for data >15 min old
+strategy = { kind = "orb_sip", min_rvol = 1.0, stop_atr_frac = 0.1 }
+
+# Strategy/parameter combinations the selector picks between each morning.
+[[candidates]]
+kind = "vwap_ema"
+fast = 9
+slow = 21
+stop_atr = 1.5
+target_atr = 3.0
+
+[[candidates]]
+kind = "vwap_ema"
+fast = 5
+slow = 13
+stop_atr = 1.0
+target_atr = 2.0
+
+[[candidates]]
+kind = "orb"
+range_minutes = 15
+reward_risk = 2.0
+
+[[candidates]]
+kind = "orb"
+range_minutes = 30
+reward_risk = 1.5
+
+[[candidates]]
+kind = "orb"
+range_minutes = 5
+reward_risk = 2.0
+
+[[candidates]]
+kind = "news_momentum"
+threshold = 0.6
+min_rvol = 1.5
+stop_atr = 1.5
+target_atr = 3.0
+
+[[candidates]]
+kind = "news_momentum"
+threshold = 1.0
+min_rvol = 2.0
+stop_atr = 1.0
+target_atr = 2.5
+
+# --- Research-based strategies (see README for the papers) ---
+[[candidates]]
+kind = "noise_breakout"      # Zarattini, Aziz & Barbon 2024: leave the "noise area" -> trend day
+lookback = 14
+band_mult = 1.0
+
+[[candidates]]
+kind = "noise_breakout"
+lookback = 14
+band_mult = 1.5
+
+[[candidates]]
+kind = "late_momentum"       # Gao, Han, Li & Zhou 2018: first half-hour predicts the last
+min_first_pct = 0.0
+confirm = false
+stop_pct = 0.5
+
+[[candidates]]
+kind = "late_momentum"
+min_first_pct = 0.25
+confirm = true
+stop_pct = 0.5
+
+[[candidates]]
+kind = "orb_sip"             # Zarattini, Barbon & Aziz 2024: 5-min ORB on "in play" stocks
+min_rvol = 1.0
+stop_atr_frac = 0.1
+
+[[candidates]]
+kind = "orb_sip"
+min_rvol = 2.0
+stop_atr_frac = 0.1

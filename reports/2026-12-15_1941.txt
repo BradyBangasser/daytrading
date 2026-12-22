@@ -1,0 +1,10 @@
+SPY 688.57 vs 200-day average 733.36 (-6.1%): trend DOWN, hold cash
+BTC/USD 44238.24 vs 200-day average 69418.58 (-36.3%): DOWN
+ETH/USD 1379.04 vs 200-day average 2049.62 (-32.7%): DOWN
+account matches the plan: no orders
+
+== PAPER account summary, 2026-12-15 ==
+equity $5000.00, cash $5000.00
+taxes 2026: realized short-term +0.00, long-term +0.00, dividends+interest -0.00 -> estimated tax $0.00 (at 24%/15%; an estimate, not tax advice)
+last 4 days: account +0.00% vs SPY -2.12% (deposits excluded; SPY with dividends)
+drawdown from peak 0.0% (alert at 25%)

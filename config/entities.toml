@@ -1,0 +1,50 @@
+# Which tickers a piece of text is about, for sources that don't tag tickers themselves
+# (social posts) and for news that mentions other companies. Cashtags ($NVDA) are
+# always recognized. Keep names unambiguous: "target" would also match "price target".
+
+# Topics that move the whole market. Matching text updates market-wide sentiment,
+# which strategies see as `market` and the trade filter uses as a feature.
+market = [
+    "tariff*", "trade war", "trade deal", "trade agreement", "china", "chinese", "mexico", "canada",
+    "european union", "federal reserve", "the fed", "fed chair", "powell", "fomc", "interest rate*",
+    "rate cut*", "rate hike*", "inflation", "cpi", "jobs report", "unemployment", "recession", "gdp",
+    "economy", "stock market", "dow", "nasdaq", "s&p", "treasury", "bond yields", "debt ceiling",
+    "government shutdown", "stimulus", "tax cut*", "sanction*", "export controls", "oil prices", "opec",
+]
+
+[tickers]
+AAPL = ["apple", "iphone", "tim cook", "app store"]
+MSFT = ["microsoft", "satya nadella", "azure"]
+NVDA = ["nvidia", "jensen huang", "geforce", "blackwell"]
+AMD = ["advanced micro devices", "lisa su", "ryzen", "radeon"]
+INTC = ["intel"]
+TSLA = ["tesla", "elon musk", "musk", "cybertruck", "model y", "robotaxi"]
+AMZN = ["amazon", "aws", "andy jassy", "jeff bezos", "bezos"]
+GOOGL = ["google", "alphabet", "youtube", "sundar pichai", "waymo"]
+META = ["meta platforms", "facebook", "instagram", "whatsapp", "zuckerberg"]
+NFLX = ["netflix"]
+TSM = ["tsmc", "taiwan semiconductor"]
+AVGO = ["broadcom"]
+MU = ["micron"]
+ORCL = ["oracle"]
+CRM = ["salesforce"]
+PLTR = ["palantir"]
+COIN = ["coinbase"]
+BA = ["boeing"]
+LMT = ["lockheed", "lockheed martin"]
+RTX = ["raytheon"]
+GM = ["general motors"]
+F = ["ford motor", "ford"]
+JPM = ["jpmorgan", "jp morgan", "jamie dimon"]
+GS = ["goldman sachs"]
+BAC = ["bank of america"]
+WMT = ["walmart"]
+COST = ["costco"]
+DIS = ["disney"]
+PFE = ["pfizer"]
+LLY = ["eli lilly", "lilly"]
+NVO = ["novo nordisk"]
+UNH = ["unitedhealth"]
+XOM = ["exxon", "exxonmobil"]
+CVX = ["chevron"]
+X = ["us steel", "u.s. steel"]

@@ -1,0 +1,215 @@
+# Keyword sentiment. Each phrase has a weight: positive = bullish, negative = bearish.
+# Matching is case-insensitive, longest phrase first; a trailing * matches any ending
+# ("tariff*" matches tariffs). Apostrophes are ignored ("don't" -> "dont").
+# A negator up to 2 words before a phrase flips it ("did not beat estimates");
+# an intensifier right before a phrase scales it ("massive buyback").
+# Test with: cargo run -- sentiment "your headline here"
+
+negators = ["not", "no", "never", "without", "fails to", "failed to", "dont", "doesnt", "didnt",
+            "wont", "isnt", "arent", "wasnt", "unlikely to", "denies", "denied", "rules out", "ruled out"]
+
+# Posts containing any of these are not scored at all: political boilerplate where
+# keywords describe opponents or campaign promises rather than market-moving news.
+ignore = ["complete and total endorsement", "great honor to endorse", "honor to endorse",
+          "get out and vote", "early voting", "election day"]
+
+[intensifiers]
+massive = 1.5
+huge = 1.5
+record = 1.3
+sharply = 1.4
+significantly = 1.3
+major = 1.3
+strong = 1.2
+"all-time" = 1.3
+slightly = 0.6
+modestly = 0.7
+small = 0.7
+
+[phrases]
+# --- Earnings & guidance ---------------------------------------------------------
+"beats estimates" = 1.0
+"beat estimates" = 1.0
+"tops estimates" = 1.0
+"topped estimates" = 1.0
+"beats expectations" = 1.0
+"beat expectations" = 1.0
+"above expectations" = 0.8
+"above estimates" = 0.8
+"better than expected" = 0.8
+"better-than-expected" = 0.8
+"raises guidance" = 1.2
+"raised guidance" = 1.2
+"raises outlook" = 1.1
+"raises forecast" = 1.1
+"boosts guidance" = 1.2
+"lifts guidance" = 1.1
+"record revenue" = 0.9
+"record profit" = 0.9
+"record quarter" = 0.8
+"revenue growth" = 0.5
+"profit jumps" = 0.8
+"earnings beat" = 1.0
+"misses estimates" = -1.0
+"missed estimates" = -1.0
+"misses expectations" = -1.0
+"below expectations" = -0.8
+"below estimates" = -0.8
+"worse than expected" = -0.8
+"worse-than-expected" = -0.8
+"cuts guidance" = -1.2
+"cut guidance" = -1.2
+"lowers guidance" = -1.2
+"lowered guidance" = -1.2
+"slashes guidance" = -1.4
+"withdraws guidance" = -1.3
+"cuts outlook" = -1.1
+"lowers outlook" = -1.1
+"profit warning" = -1.2
+"revenue decline" = -0.6
+"loss widens" = -0.7
+"earnings miss" = -1.0
+
+# --- Analysts ----------------------------------------------------------------------
+"upgrade*" = 0.7
+"upgraded to buy" = 1.0
+"upgrades to buy" = 1.0
+"price target raised" = 0.6
+"raises price target" = 0.6
+"raised price target" = 0.6
+"initiated with buy" = 0.5
+"outperform" = 0.5
+"overweight" = 0.4
+"downgrade*" = -0.7
+"downgraded to sell" = -1.0
+"downgrades to sell" = -1.0
+"price target cut" = -0.6
+"cuts price target" = -0.6
+"lowers price target" = -0.6
+"underperform" = -0.5
+"underweight" = -0.4
+
+# --- Corporate actions --------------------------------------------------------------
+"buyback" = 0.6
+"share repurchase" = 0.6
+"stock repurchase" = 0.6
+"dividend increase" = 0.6
+"raises dividend" = 0.6
+"special dividend" = 0.6
+"stock split" = 0.4
+"fda approval" = 1.2
+"fda approves" = 1.2
+"approved by fda" = 1.2
+"wins contract" = 0.7
+"awarded contract" = 0.7
+"contract award" = 0.7
+"partnership" = 0.4
+"strategic partnership" = 0.5
+"to acquire" = 0.3
+"acquisition" = 0.2
+"to be acquired" = 1.0
+"takeover bid" = 0.9
+"buyout" = 0.8
+"breakthrough" = 0.6
+"expands" = 0.3
+"launches" = 0.2
+"layoff*" = -0.4
+"job cuts" = -0.4
+"recall*" = -0.7
+"investigation" = -0.7
+"probe" = -0.7
+"sec probe" = -0.9
+"doj probe" = -0.9
+"subpoena*" = -0.7
+"lawsuit" = -0.5
+"sued" = -0.5
+"class action" = -0.5
+"fraud" = -1.2
+"accounting irregularities" = -1.3
+"restatement" = -1.0
+"bankruptcy" = -1.5
+"chapter 11" = -1.5
+"going concern" = -1.3
+"delist*" = -1.2
+"default*" = -1.0
+"stock offering" = -0.6
+"secondary offering" = -0.6
+"public offering" = -0.5
+"dilution" = -0.6
+"fda rejects" = -1.2
+"complete response letter" = -1.0
+"clinical hold" = -1.0
+"trial failed" = -1.2
+"halts production" = -0.7
+"production halt" = -0.7
+"data breach" = -0.6
+"cyberattack" = -0.6
+"ceo resign*" = -0.6
+"ceo steps down" = -0.5
+"short seller" = -0.6
+"plunge*" = -0.6
+"plummet*" = -0.7
+"tumble*" = -0.5
+"soar*" = 0.6
+"surge*" = 0.6
+"rall*" = 0.4
+"jump*" = 0.4
+
+# --- Policy, macro & political ------------------------------------------------------
+"tariff*" = -0.6
+"new tariffs" = -0.8
+"raise tariffs" = -0.9
+"lift tariffs" = 0.8
+"remove tariffs" = 0.8
+"tariff relief" = 0.8
+"tariff pause" = 0.7
+"pause tariffs" = 0.7
+"trade war" = -0.9
+"trade deal" = 0.8
+"trade agreement" = 0.7
+"deal with china" = 0.7
+"sanction*" = -0.6
+"ban" = -0.6
+"bans" = -0.6
+"banned" = -0.6
+"banning" = -0.6
+"export controls" = -0.7
+"rate cut*" = 0.7
+"cut rates" = 0.7
+"lower rates" = 0.6
+"lower interest rates" = 0.6
+"rate hike*" = -0.7
+"raise rates" = -0.7
+"higher rates" = -0.5
+"stimulus" = 0.6
+"tax cut*" = 0.6
+"tax increase*" = -0.6
+"government shutdown" = -0.6
+"shutdown" = -0.4
+"recession" = -0.8
+"inflation easing" = 0.6
+"inflation is easing" = 0.6
+"inflation cool*" = 0.6
+"hot inflation" = -0.7
+"inflation surge*" = -0.7
+"strong jobs" = 0.4
+"jobs report beat" = 0.5
+"economy is booming" = 0.7
+"booming" = 0.5
+"record high*" = 0.5
+"all time high*" = 0.5
+"crash*" = -0.9
+"selloff" = -0.6
+"sell-off" = -0.6
+"invest in america" = 0.5
+"investment in" = 0.3
+"bring back jobs" = 0.3
+"antitrust" = -0.6
+"break up" = -0.6
+"windfall tax" = -0.8
+"price gouging" = -0.5
+"price controls" = -0.7
+"crack down" = -0.5
+"crackdown" = -0.5
+"subsidies" = 0.4
+"chips act" = 0.5
